@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber'
 import { EffectComposer, Bloom, Vignette, DepthOfField } from '@react-three/postprocessing'
-import { useRef } from 'react'
+import { Component, Suspense, useRef } from 'react'
 import { Terrain, Grass, SpriteFlowers, LeafSprites, SpriteScale, Sky, Clouds, SUN, FOG } from './world/Landscape'
 import SkyMessage from './world/SkyMessage'
 import { Pollen, DriftingPetals, LightRays } from './world/Atmosphere'
@@ -22,9 +22,15 @@ import { ReelDriver, ReelCamera, updateOverlay } from './night/Reel'
 import * as THREE from 'three'
 
 const QUALITY = {
-  low: { flowers: 0.45, grass: 60000, sprites: 160000, leaves: 90000, butterflies: 14, shadows: 1024, dof: false },
-  medium: { flowers: 0.7, grass: 100000, sprites: 260000, leaves: 160000, butterflies: 18, shadows: 2048, dof: false },
-  high: { flowers: 1, grass: 140000, sprites: 380000, leaves: 240000, butterflies: 24, shadows: 2048, dof: true },
+  low: { flowers: 0.45, grass: 35000, sprites: 60000, leaves: 35000, butterflies: 12, shadows: 1024, dof: false, msaa: 0 },
+  medium: { flowers: 0.7, grass: 55000, sprites: 100000, leaves: 55000, butterflies: 16, shadows: 1024, dof: false, msaa: 2 },
+  high: { flowers: 0.9, grass: 80000, sprites: 150000, leaves: 80000, butterflies: 22, shadows: 2048, dof: true, msaa: 2 },
+}
+
+class AssetBoundary extends Component {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  render() { return this.state.failed ? null : this.props.children }
 }
 
 function Clock() {
@@ -80,8 +86,12 @@ export default function World({ quality = 'high' }) {
       <LeafSprites count={q.leaves} />
       <SpriteFlowers count={q.sprites} />
       {/* hand-built 3D species are now a supporting cast; the photo library leads */}
-      <Flowers density={q.flowers * 0.9} only={REEL ? REEL_FLOWERS : null} />
-      <PhotoFlowers quality={quality} />
+      <Flowers density={q.flowers} only={REEL ? REEL_FLOWERS : null} />
+      <AssetBoundary>
+        <Suspense fallback={null}>
+          <PhotoFlowers quality={quality} />
+        </Suspense>
+      </AssetBoundary>
       {!REEL && <Rabbits />}
       {!location.search.includes('nob') && <Butterflies count={q.butterflies} />}
       <Pollen />
@@ -89,10 +99,10 @@ export default function World({ quality = 'high' }) {
       <LightRays />
       {REEL ? <><ReelDriver /><ReelCamera /></> : <CameraDirector />}
       {REEL && <DayNightFlowers />}
-      <NightFlowers />
+      {REEL && <NightFlowers />}
       <Fireflies />
       {REEL && <FireflyHearts />}
-      {FX && <EffectComposer multisampling={4}>
+      {FX && <EffectComposer multisampling={q.msaa}>
         {q.dof ? <DepthOfField worldFocusDistance={4.5} worldFocusRange={9} bokehScale={2.2} /> : <></>}
         <NightGrade />
         <Bloom mipmapBlur luminanceThreshold={0.82} luminanceSmoothing={0.25} intensity={0.45} radius={0.65} />

@@ -7,8 +7,14 @@ import { REEL, CODE, SCENE_H } from './night/tod'
 import { CodeEditor } from './night/CodeEditor'
 import { ReelOverlay } from './night/Reel'
 
-// ?q=low | medium | high (default high). Lower it on laptops with integrated graphics.
-const quality = new URLSearchParams(window.location.search).get('q') || 'high'
+// ?q=low | medium | high. Auto-select medium on mobile/low-core devices for fast, reliable loading.
+const autoQ =
+  typeof navigator !== 'undefined' &&
+  ((navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+    Math.min(window.innerWidth, window.innerHeight) < 768)
+    ? 'medium'
+    : 'high'
+const quality = new URLSearchParams(window.location.search).get('q') || autoQ
 
 export default function App() {
   return (

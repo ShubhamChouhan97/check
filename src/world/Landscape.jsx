@@ -137,8 +137,8 @@ const spriteFlowerVert = /* glsl */ `
     p.xz += off;
     vec4 mv = viewMatrix * vec4(p, 1.0);
     float d = -mv.z;
-    gl_PointSize = clamp(aShape.x * uScale / d, 0.0, 180.0);
-    if (gl_PointSize < 1.2) gl_PointSize = d > 300.0 ? 0.0 : 1.2;
+    if (d <= 0.5 || d > 240.0) { gl_PointSize = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+    gl_PointSize = clamp(aShape.x * uScale / d, 1.2, 64.0);
     vFog = smoothstep(${fogNear}, ${fogFar}, d);
     vGlow = uPointerOn * smoothstep(2.4, 0.0, length(root - uPointer.xz));
     vCol = aCol; vCentre = aCentre; vShape = aShape.yzw;
@@ -218,7 +218,7 @@ export function SpriteFlowers({ count = 360000 }) {
       pos.set([x, heightAt(x, z) + st, z], n * 3)
       col.set([c.r, c.g, c.b], n * 3)
       cen.set([ce.r, ce.g, ce.b], n * 3)
-      shape.set([(sp.size[0] + R() * (sp.size[1] - sp.size[0])) * 1.6, sp.n, sp.round, R() * 6.28], n * 4)
+      shape.set([(sp.size[0] + R() * (sp.size[1] - sp.size[0])) * 1.9, sp.n, sp.round, R() * 6.28], n * 4)
       stem[n] = st
       n++
     }
@@ -249,7 +249,8 @@ const leafVert = /* glsl */ `
     p.xz += windAt(p.xz, k, 0.12, uTime) + pointerPush(p.xz, k, 0.25);
     vec4 mv = viewMatrix * vec4(p, 1.0);
     float d = -mv.z;
-    gl_PointSize = d > 120.0 ? 0.0 : clamp(aLeaf.x * uScale / d, 0.0, 160.0);
+    if (d <= 0.5 || d > 120.0) { gl_PointSize = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+    gl_PointSize = clamp(aLeaf.x * uScale / d, 0.0, 56.0);
     vRot = aLeaf.y + sin(uTime * 2.0 + p.x * 3.0) * 0.12; // leaves flutter
     vShade = aLeaf.z;
     vFog = smoothstep(${fogNear}, ${fogFar}, d);

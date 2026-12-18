@@ -30,7 +30,7 @@ const COSMOS = ['cosmos_pink', 'cosmos_magenta', 'cosmos_white', 'cosmos_lavende
 // card height range (m) for full-plant sprites, tuned so their flower heads match the head sprites
 const PLANT_H = { poppy_peach: [0.75, 1.05], poppy_crimson: [0.44, 0.6], bud_peach: [0.42, 0.6], bud_scarlet: [0.55, 0.8], bud_cosmos: [0.62, 0.92] }
 
-const QUALITY = { low: { flowers: 9000, leaves: 5000 }, medium: { flowers: 16000, leaves: 9000 }, high: { flowers: 24000, leaves: 13000 } }
+const QUALITY = { low: { flowers: 5000, leaves: 3000 }, medium: { flowers: 9000, leaves: 5000 }, high: { flowers: 14000, leaves: 7500 } }
 
 const fogNear = FOG.near.toFixed(1), fogFar = FOG.far.toFixed(1)
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
@@ -203,8 +203,8 @@ const stemFrag = /* glsl */ `
 `
 
 /* ------------------------------------------------------------------ meshes */
-function cardMesh(cards, tex, uniforms) {
-  const base = new THREE.PlaneGeometry(1, 1, 2, 6)
+function cardMesh(cards, tex, uniforms, alphaCov) {
+  const base = new THREE.PlaneGeometry(1, 1, 1, 3)
   base.translate(0.5, 0.5, 0)
   const g = new THREE.InstancedBufferGeometry()
   g.index = base.index
@@ -231,13 +231,13 @@ function cardMesh(cards, tex, uniforms) {
     vertexShader: cardVert, fragmentShader: cardFrag, side: THREE.DoubleSide,
     uniforms: { ...windUniforms, ...uniforms, uMap: { value: tex } },
   })
-  m.alphaToCoverage = true
+  if (alphaCov) m.alphaToCoverage = true
   const mesh = new THREE.Mesh(g, m)
   mesh.frustumCulled = false
   return mesh
 }
 function stemMesh(stems, uniforms) {
-  const base = new THREE.PlaneGeometry(1, 1, 1, 10)
+  const base = new THREE.PlaneGeometry(1, 1, 1, 5)
   base.translate(0.5, 0.5, 0)
   const g = new THREE.InstancedBufferGeometry()
   g.index = base.index
@@ -279,7 +279,7 @@ export default function PhotoFlowers({ quality = 'high' }) {
       uGlow: { value: new THREE.Color('#ffb060').multiplyScalar(0.9) },
     }
     console.info('[garden] photo cards:', cards.length, ' 3D stems:', stems.length)
-    return { cards: cardMesh(cards, tex, uniforms), stems: stemMesh(stems, uniforms) }
+    return { cards: cardMesh(cards, tex, uniforms, quality !== 'low'), stems: stemMesh(stems, uniforms) }
   }, [tex, quality])
   useEffect(() => () => setHeads('photo', []), [])
   return (
